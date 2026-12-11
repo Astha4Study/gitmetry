@@ -1,0 +1,7 @@
+# Gitmetry list input example.
+# One repository per line: full URL or owner/repository.
+# Lines starting with # and blank lines are ignored.
+
+https://github.com/facebook/react
+golang/go
+octocat/Hello-World

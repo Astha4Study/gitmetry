@@ -1,0 +1,18 @@
+{
+  "extensions": [
+    ".go", ".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte",
+    ".html", ".css", ".scss", ".py", ".java", ".php", ".rb",
+    ".rs", ".c", ".h", ".cpp", ".cs", ".swift", ".kt", ".dart",
+    ".sql", ".sh", ".ino"
+  ],
+  "excluded_dirs": [
+    "node_modules",
+    "vendor",
+    "dist",
+    "build",
+    "coverage",
+    "target"
+  ],
+  "output_dir": "out",
+  "workers": 4
+}

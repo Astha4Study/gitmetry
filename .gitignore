@@ -1,0 +1,28 @@
+# Binaries
+/gitmetry
+/gitmetry.exe
+*.exe
+*.exe~
+*~
+*.out
+
+# Environment
+.env
+configs/local.json
+
+# Working/clone directory
+.work/
+tmp/
+*.tmp
+
+# Output reports
+out/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go
+*.test
+coverage.out
