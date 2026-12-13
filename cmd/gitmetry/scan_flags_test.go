@@ -6,13 +6,16 @@ import (
 )
 
 func TestResolveOutputDir(t *testing.T) {
-	const exe = `C:\gitmetry\gitmetry.exe`
+	exeDir := filepath.Join("app", "bin")
+	exe := filepath.Join(exeDir, "gitmetry.exe")
+	absDir := t.TempDir() // guaranteed absolute on every OS
+
 	cases := []struct {
 		name, dir, want string
 	}{
-		{"relative anchored to exe dir", "out", filepath.Join(`C:\gitmetry`, "out")},
+		{"relative anchored to exe dir", "out", filepath.Join(exeDir, "out")},
 		{"empty stays empty", "", ""},
-		{"absolute unchanged", `D:\reports`, `D:\reports`},
+		{"absolute unchanged", absDir, absDir},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
