@@ -43,10 +43,7 @@ func (a *App) cmdProfile(args []string) error {
 		}
 	}
 
-	dir := a.cfg.OutputDir
-	if dir == "" {
-		dir = config.Default().OutputDir
-	}
+	dir := a.outputDir()
 
 	collector := &metrics.Collector{
 		GitHub:     gh,

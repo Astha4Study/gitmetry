@@ -72,9 +72,17 @@ func TestCalculateActivitySpanInvalid(t *testing.T) {
 	}
 }
 
-func TestAuthHeader(t *testing.T) {
-	if got := authHeader("ghp_123"); got != "Authorization: Bearer ghp_123" {
-		t.Errorf("unexpected auth header: %q", got)
+func TestWithAuth(t *testing.T) {
+	got, err := withAuth("https://github.com/owner/repo.git", "ghp_123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "https://x-access-token:ghp_123@github.com/owner/repo.git"
+	if got != want {
+		t.Errorf("withAuth() = %q, want %q", got, want)
+	}
+	if _, err := withAuth("://bad", "t"); err == nil {
+		t.Error("expected error for invalid URL")
 	}
 }
 

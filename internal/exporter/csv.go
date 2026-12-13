@@ -26,7 +26,8 @@ var CSVHeaders = []string{
 	"analysis_status",
 }
 
-// WriteCSV writes the reports to dir/repository_metrics.csv.
+// WriteCSV writes the reports to dir/repository_metrics.csv and returns the
+// absolute path of the file so callers can always tell where it landed.
 func WriteCSV(dir string, reports []metrics.Report) (string, error) {
 	path := filepath.Join(dir, "repository_metrics.csv")
 

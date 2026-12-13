@@ -1,6 +1,27 @@
 package main
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestResolveOutputDir(t *testing.T) {
+	const exe = `C:\gitmetry\gitmetry.exe`
+	cases := []struct {
+		name, dir, want string
+	}{
+		{"relative anchored to exe dir", "out", filepath.Join(`C:\gitmetry`, "out")},
+		{"empty stays empty", "", ""},
+		{"absolute unchanged", `D:\reports`, `D:\reports`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := resolveOutputDir(exe, tc.dir); got != tc.want {
+				t.Errorf("resolveOutputDir(%q, %q) = %q, want %q", exe, tc.dir, got, tc.want)
+			}
+		})
+	}
+}
 
 func TestParseScanFlagsPositionalAndFlagsMix(t *testing.T) {
 	opts, err := parseScanFlags([]string{

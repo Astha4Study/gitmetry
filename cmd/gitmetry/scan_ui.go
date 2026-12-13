@@ -53,20 +53,15 @@ func (a *App) uiScanList() error {
 	return a.cmdScan([]string{"--input", path})
 }
 
-// uiScanPrivate scans only the private repositories owned by the
-// authenticated account. It is kept separate from the public profile scan
-// so the user can analyze private repositories without mixing them with
-// public ones.
-func (a *App) uiScanPrivate() error {
+// scanPrivateRepos scans only the private repositories owned by the
+// authenticated account. It is reachable from the profile submenu so
+// private repositories never mix with public scans.
+func (a *App) scanPrivateRepos() error {
 	fmt.Println()
 	fmt.Println("  ── Scan My Private Repositories ──")
 	fmt.Println("  Only private repositories owned by your account will be extracted")
 	fmt.Println("  and analyzed automatically.")
 	fmt.Println()
-
-	if err := config.RequireToken(a.cfg); err != nil {
-		return err
-	}
 
 	gh := github.NewClient(a.cfg.GitHubToken)
 
@@ -76,7 +71,7 @@ func (a *App) uiScanPrivate() error {
 		return fmt.Errorf("failed to list private repositories: %w", err)
 	}
 	if len(repos) == 0 {
-		uiWarn("No private repositories found for your account.")
+		uiWarn("No private repositories found for your account. If you expected some, your GitHub token likely lacks permission to access them — generate a token with the appropriate scopes (or repository read permissions).")
 		return nil
 	}
 
@@ -89,10 +84,7 @@ func (a *App) uiScanPrivate() error {
 		}
 	}
 
-	dir := a.cfg.OutputDir
-	if dir == "" {
-		dir = config.Default().OutputDir
-	}
+	dir := a.outputDir()
 
 	collector := &metrics.Collector{
 		GitHub:     gh,
@@ -139,11 +131,15 @@ func (a *App) uiScanProfile() error {
 
 		choices := []ui.Option{
 			{Label: fmt.Sprintf("👤  Scan my account (%s)", login)},
+			{Label: "🔒  Scan my private repositories"},
 			{Label: "✍️  Scan another account (type a username)"},
 		}
 		sel, ok := ui.Select("Choose target", choices)
 		if !ok {
 			return nil
+		}
+		if sel.Label == choices[1].Label {
+			return a.scanPrivateRepos()
 		}
 		if sel.Label == choices[0].Label {
 			username = login
@@ -186,10 +182,7 @@ func (a *App) uiScanProfile() error {
 		}
 	}
 
-	dir := a.cfg.OutputDir
-	if dir == "" {
-		dir = config.Default().OutputDir
-	}
+	dir := a.outputDir()
 
 	collector := &metrics.Collector{
 		GitHub:     gh,

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"gitmetry/internal/config"
 	"gitmetry/internal/metrics"
 	"gitmetry/internal/ui"
 )
@@ -47,10 +46,7 @@ func (a *App) cmdExport(args []string) error {
 
 	dir := outputDir
 	if dir == "" {
-		dir = a.cfg.OutputDir
-	}
-	if dir == "" {
-		dir = config.Default().OutputDir
+		dir = a.outputDir()
 	}
 
 	if len(a.lastReports) > 0 {
@@ -89,10 +85,7 @@ func (a *App) uiExport() error {
 		format = "json"
 	}
 
-	dir := a.cfg.OutputDir
-	if dir == "" {
-		dir = config.Default().OutputDir
-	}
+	dir := a.outputDir()
 
 	path, err := exportReports(dir, format, a.lastReports)
 	if err != nil {

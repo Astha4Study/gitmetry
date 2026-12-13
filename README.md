@@ -58,8 +58,7 @@ It is designed for researchers, engineering teams, and organizations that need c
   - Enter your GitHub token once (or auto-load it from `.env`)
   - Scan a single repository by URL or `owner/repo`
   - Scan many repositories from a list file
-  - **Scan a GitHub profile** — auto-detects your own account from the token and analyzes all public repositories, or lets you choose another user
-  - **Scan my private repositories** — analyzes only the private repositories owned by your account (kept separate from public scans)
+  - **Scan a GitHub profile** — auto-detects your own account from the token and analyzes all public repositories, or lets you choose another user; the profile submenu also offers **Scan my private repositories** (kept separate from public scans)
   - Export results to CSV / JSON
   - View a summary report
 - **Concurrent** repository processing via a configurable worker pool.
@@ -145,7 +144,6 @@ Run `gitmetry` with no arguments:
   ▸ 🔍  Scan a Single Repository
     📦  Scan Multiple Repositories (from a list)
     👤  Scan a GitHub Profile (your account / another)
-    🔒  Scan My Private Repositories
     📤  Export Results (CSV / JSON)
     📊  Last Analysis Summary
     🔑  Change GitHub Token
@@ -159,6 +157,7 @@ When selecting **Scan a GitHub Profile**, Gitmetry detects the token owner autom
   ✔ Detected account: your-username
 
   ▸ 👤  Scan my account (your-username)
+    🔒  Scan my private repositories
     ✍️  Scan another account (type a username)
 ```
 
@@ -241,7 +240,7 @@ GITMETRY_OUTPUT_DIR=out
 
 > 🔒 The token is kept in memory only. It is **never** written to logs or exported reports. `.env` is git-ignored.
 
-The same token is used to authenticate **cloning** of private repositories. The token is passed to `git` via environment variables (`GIT_CONFIG_*`), so it never appears in the clone command's arguments or in the remote URL, and it is never stored in the cloned repository's git config.
+The same token is used to authenticate **cloning** of private repositories. The token is embedded in the clone URL using the `x-access-token` username **only for the duration of the clone**, and the stored remote URL is immediately stripped back to the clean `https://github.com/...` form, so the token never persists on disk. Authentication is fully automatic — no browser or credential prompt is needed.
 
 ## 📄 Output
 

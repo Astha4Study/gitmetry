@@ -33,30 +33,49 @@ type CloneOptions struct {
 // true the clone is truncated and should not be used for metrics that
 // require full history.
 func Clone(ctx context.Context, opts CloneOptions) error {
+	repoURL := opts.RepositoryURL
+	if opts.Token != "" {
+		var err error
+		repoURL, err = withAuth(repoURL, opts.Token)
+		if err != nil {
+			return err
+		}
+	}
+
 	args := []string{"clone", "--quiet"}
 	if opts.Shallow {
 		args = append(args, "--depth", "1")
 	}
-	args = append(args, opts.RepositoryURL, opts.DestinationDir)
+	args = append(args, repoURL, opts.DestinationDir)
 
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-	if opts.Token != "" {
-		// Authenticate private clones without leaking the token into the
-		// process arguments or the cloned repository's remote URL.
-		cmd.Env = append(cmd.Env, "GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=http.extraheader", "GIT_CONFIG_VALUE_0="+authHeader(opts.Token))
-	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("git clone failed: %w: %s", err, strings.TrimSpace(string(out)))
 	}
+
+	// Strip the token from the stored remote so it never persists on disk.
+	if opts.Token != "" {
+		clean := exec.CommandContext(ctx, "git", "-C", opts.DestinationDir, "remote", "set-url", "origin", opts.RepositoryURL)
+		if cerr := clean.Run(); cerr != nil {
+			return fmt.Errorf("git remote set-url: %w", cerr)
+		}
+	}
 	return nil
 }
 
-// authHeader builds the Authorization header value used for authenticated
-// clones. The token is never printed or persisted.
-func authHeader(token string) string {
-	return "Authorization: Bearer " + token
+// withAuth embeds the token into the clone URL using the x-access-token
+// username. This is the only reliable way to authenticate private clones
+// across Git/GCM versions without triggering an interactive credential
+// prompt. The authenticated URL is only used transiently for cloning.
+func withAuth(rawURL, token string) (string, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return "", fmt.Errorf("parse repository URL: %w", err)
+	}
+	u.User = url.UserPassword("x-access-token", token)
+	return u.String(), nil
 }
 
 // EnsureFullHistory checks whether the repository at dir has full history.

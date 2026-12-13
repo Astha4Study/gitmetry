@@ -17,7 +17,8 @@ type JSONOutput struct {
 	Count        int              `json:"count"`
 }
 
-// WriteJSON writes the reports to dir/repository_metrics.json.
+// WriteJSON writes the reports to dir/repository_metrics.json and returns
+// the absolute path of the file.
 func WriteJSON(dir string, reports []metrics.Report) (string, error) {
 	path := filepath.Join(dir, "repository_metrics.json")
 

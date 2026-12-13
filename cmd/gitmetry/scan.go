@@ -65,10 +65,7 @@ func (a *App) cmdScan(args []string) error {
 	}
 
 	if opts.outputDir == "" {
-		opts.outputDir = a.cfg.OutputDir
-	}
-	if opts.outputDir == "" {
-		opts.outputDir = config.Default().OutputDir
+		opts.outputDir = a.outputDir()
 	}
 	workDir := filepath.Join(opts.outputDir, ".work")
 
