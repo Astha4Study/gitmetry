@@ -53,6 +53,68 @@ func (a *App) uiScanList() error {
 	return a.cmdScan([]string{"--input", path})
 }
 
+// uiScanPrivate scans only the private repositories owned by the
+// authenticated account. It is kept separate from the public profile scan
+// so the user can analyze private repositories without mixing them with
+// public ones.
+func (a *App) uiScanPrivate() error {
+	fmt.Println()
+	fmt.Println("  ── Scan My Private Repositories ──")
+	fmt.Println("  Only private repositories owned by your account will be extracted")
+	fmt.Println("  and analyzed automatically.")
+	fmt.Println()
+
+	if err := config.RequireToken(a.cfg); err != nil {
+		return err
+	}
+
+	gh := github.NewClient(a.cfg.GitHubToken)
+
+	uiInfo("  Extracting private repositories...")
+	repos, err := gh.ListMyPrivateRepos(a.ctx)
+	if err != nil {
+		return fmt.Errorf("failed to list private repositories: %w", err)
+	}
+	if len(repos) == 0 {
+		uiWarn("No private repositories found for your account.")
+		return nil
+	}
+
+	uiInfo(fmt.Sprintf("  Found %d private repositories. Starting analysis...", len(repos)))
+
+	specs := make([]metrics.RepoSpec, 0, len(repos))
+	for _, name := range repos {
+		if spec, err := metrics.NewRepoSpec(name); err == nil {
+			specs = append(specs, spec)
+		}
+	}
+
+	dir := a.cfg.OutputDir
+	if dir == "" {
+		dir = config.Default().OutputDir
+	}
+
+	collector := &metrics.Collector{
+		GitHub:     gh,
+		WorkDir:    filepath.Join(dir, ".work"),
+		LOCOptions: a.locOptions("", ""),
+	}
+
+	reports, err := runWorkers(a.ctx, collector, specs, a.effectiveWorkers())
+	if err != nil {
+		return err
+	}
+
+	pathOut, err := exportReports(dir, "csv", reports)
+	if err != nil {
+		return err
+	}
+	a.lastReports = reports
+	printSummary(reports)
+	uiInfo(fmt.Sprintf("  ✔ Report exported to: %s", pathOut))
+	return nil
+}
+
 // uiScanProfile scans the authenticated account's repositories by default,
 // or lets the user choose another username. It auto-detects the account
 // owner from the token so the user does not have to type their own name.

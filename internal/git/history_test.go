@@ -72,6 +72,12 @@ func TestCalculateActivitySpanInvalid(t *testing.T) {
 	}
 }
 
+func TestAuthHeader(t *testing.T) {
+	if got := authHeader("ghp_123"); got != "Authorization: Bearer ghp_123" {
+		t.Errorf("unexpected auth header: %q", got)
+	}
+}
+
 func TestNormalizeRepoPath(t *testing.T) {
 	cases := map[string]string{
 		"facebook/react":                    "facebook/react",

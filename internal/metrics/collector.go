@@ -106,6 +106,7 @@ func (c *Collector) Collect(ctx context.Context, spec RepoSpec) (*ResourceMetric
 	if err := git.Clone(ctx, git.CloneOptions{
 		RepositoryURL:  spec.CloneURL,
 		DestinationDir: cloneDir,
+		Token:          c.GitHub.Token(),
 	}); err != nil {
 		m.AnalysisStatus = StatusFailure
 		m.AnalysisMessage = "clone: " + err.Error()

@@ -48,6 +48,30 @@ func TestListUserReposPagination(t *testing.T) {
 	}
 }
 
+func TestListMyPrivateReposFiltersPublic(t *testing.T) {
+	client, srv := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/user/repos" {
+			t.Errorf("expected /user/repos, got %s", r.URL.Path)
+		}
+		if got := r.URL.Query().Get("visibility"); got != "all" {
+			t.Errorf("expected visibility=all, got %s", got)
+		}
+		if got := r.URL.Query().Get("affiliation"); got != "owner" {
+			t.Errorf("expected affiliation=owner, got %s", got)
+		}
+		fmt.Fprint(w, `[{"full_name":"u/pub","private":false},{"full_name":"u/priv","private":true}]`)
+	})
+	defer srv.Close()
+
+	names, err := client.ListMyPrivateRepos(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) != 1 || names[0] != "u/priv" {
+		t.Errorf("expected only private repo, got %v", names)
+	}
+}
+
 func TestListUserReposEmpty(t *testing.T) {
 	client, srv := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `[]`)

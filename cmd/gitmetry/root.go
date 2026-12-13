@@ -70,6 +70,7 @@ func (a *App) interactive() error {
 			{Label: "🔍  Scan a Single Repository", Action: func() { _ = a.uiScanSingle() }},
 			{Label: "📦  Scan Multiple Repositories (from a list)", Action: func() { _ = a.uiScanList() }},
 			{Label: "👤  Scan a GitHub Profile (your account / another)", Action: func() { _ = a.uiScanProfile() }},
+			{Label: "🔒  Scan My Private Repositories", Action: func() { _ = a.uiScanPrivate() }},
 			{Label: "📤  Export Results (CSV / JSON)", Action: func() { _ = a.uiExport() }},
 			{Label: "📊  Last Analysis Summary", Action: func() { _ = a.uiReport() }},
 			{Label: "🔑  Change GitHub Token", Action: func() { _ = a.uiChangeToken() }},

@@ -69,6 +69,11 @@ func (pr PullRequest) IsMerged() bool {
 	return pr.MergedAt != "" || pr.State == "merged"
 }
 
+// Token returns the configured GitHub token, or "" for anonymous access.
+func (c *Client) Token() string {
+	return c.token
+}
+
 // GetRepository fetches repository metadata.
 func (c *Client) GetRepository(ctx context.Context, repo string) (*Repository, error) {
 	var out Repository
@@ -151,11 +156,23 @@ func (c *Client) GetCurrentUser(ctx context.Context) (*User, error) {
 // ListUserRepos returns the full names of all public repositories owned by
 // the given GitHub username. It follows pagination (100 per page).
 func (c *Client) ListUserRepos(ctx context.Context, username string) ([]string, error) {
-	return c.listRepos(ctx, "users/"+url.PathEscape(username)+"/repos")
+	return c.listRepos(ctx, "users/"+url.PathEscape(username)+"/repos", nil, nil)
 }
 
-// listRepos is a shared helper for listing repositories from an endpoint.
-func (c *Client) listRepos(ctx context.Context, endpoint string) ([]string, error) {
+// ListMyPrivateRepos returns the full names of private repositories owned by
+// the authenticated user. Only the /user/repos endpoint exposes private
+// repositories (the per-user endpoint returns public ones only), so this
+// uses it scoped to repos owned by the token holder.
+func (c *Client) ListMyPrivateRepos(ctx context.Context) ([]string, error) {
+	q := url.Values{}
+	q.Set("visibility", "all")
+	q.Set("affiliation", "owner")
+	return c.listRepos(ctx, "user/repos", q, func(r Repository) bool { return r.Private })
+}
+
+// listRepos is a shared helper for listing repositories from an endpoint. It
+// adds optional query parameters and optionally filters results.
+func (c *Client) listRepos(ctx context.Context, endpoint string, extra url.Values, keep func(Repository) bool) ([]string, error) {
 	var names []string
 	page := 1
 	const perPage = 100
@@ -163,6 +180,11 @@ func (c *Client) listRepos(ctx context.Context, endpoint string) ([]string, erro
 	for {
 		var repos []Repository
 		query := url.Values{}
+		for k, vs := range extra {
+			for _, v := range vs {
+				query.Add(k, v)
+			}
+		}
 		query.Set("per_page", strconv.Itoa(perPage))
 		query.Set("page", strconv.Itoa(page))
 		u := c.baseURL + "/" + endpoint + "?" + query.Encode()
@@ -170,9 +192,10 @@ func (c *Client) listRepos(ctx context.Context, endpoint string) ([]string, erro
 			return names, err
 		}
 		for _, r := range repos {
-			if r.FullName != "" {
-				names = append(names, r.FullName)
+			if r.FullName == "" || (keep != nil && !keep(r)) {
+				continue
 			}
+			names = append(names, r.FullName)
 		}
 		if len(repos) < perPage {
 			break

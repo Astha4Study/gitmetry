@@ -23,6 +23,8 @@ type CloneOptions struct {
 	DestinationDir string
 	// Shallow restricts the clone to a single branch with truncated history.
 	Shallow bool
+	// Token, when set, authenticates the clone against private repositories.
+	Token string
 }
 
 // Clone clones the repository at opts.RepositoryURL into
@@ -39,11 +41,22 @@ func Clone(ctx context.Context, opts CloneOptions) error {
 
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	if opts.Token != "" {
+		// Authenticate private clones without leaking the token into the
+		// process arguments or the cloned repository's remote URL.
+		cmd.Env = append(cmd.Env, "GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=http.extraheader", "GIT_CONFIG_VALUE_0="+authHeader(opts.Token))
+	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("git clone failed: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// authHeader builds the Authorization header value used for authenticated
+// clones. The token is never printed or persisted.
+func authHeader(token string) string {
+	return "Authorization: Bearer " + token
 }
 
 // EnsureFullHistory checks whether the repository at dir has full history.

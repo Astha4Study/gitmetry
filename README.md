@@ -59,6 +59,7 @@ It is designed for researchers, engineering teams, and organizations that need c
   - Scan a single repository by URL or `owner/repo`
   - Scan many repositories from a list file
   - **Scan a GitHub profile** — auto-detects your own account from the token and analyzes all public repositories, or lets you choose another user
+  - **Scan my private repositories** — analyzes only the private repositories owned by your account (kept separate from public scans)
   - Export results to CSV / JSON
   - View a summary report
 - **Concurrent** repository processing via a configurable worker pool.
@@ -144,6 +145,7 @@ Run `gitmetry` with no arguments:
   ▸ 🔍  Scan a Single Repository
     📦  Scan Multiple Repositories (from a list)
     👤  Scan a GitHub Profile (your account / another)
+    🔒  Scan My Private Repositories
     📤  Export Results (CSV / JSON)
     📊  Last Analysis Summary
     🔑  Change GitHub Token
@@ -238,6 +240,8 @@ GITMETRY_OUTPUT_DIR=out
 ```
 
 > 🔒 The token is kept in memory only. It is **never** written to logs or exported reports. `.env` is git-ignored.
+
+The same token is used to authenticate **cloning** of private repositories. The token is passed to `git` via environment variables (`GIT_CONFIG_*`), so it never appears in the clone command's arguments or in the remote URL, and it is never stored in the cloned repository's git config.
 
 ## 📄 Output
 
@@ -449,6 +453,7 @@ GOOS=darwin  GOARCH=arm64 go build -o dist/gitmetry-macos ./cmd/gitmetry
 | `repository is a shallow clone` | Gitmetry requires full history; re-clone without `--depth` |
 | Menu looks garbled | Use a modern terminal (Windows Terminal recommended) |
 | `git clone failed` | Check network, URL, and repository access |
+| `Not Found` for a private repo | You are not authenticated (token missing) or the token lacks access to that repo; use **Scan My Private Repositories** for your own repos |
 
 ## 🤝 Contributing
 
